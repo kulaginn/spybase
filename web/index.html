@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpyBase — поиск рекламных креативов</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<!-- Интерфейс SpyBase (Саргсян Л., решение 4 «Структура пользовательского интерфейса»).
+     Экраны: поиск с фильтрами → карточка объявления → избранное. Данные — только через REST API. -->
+<header class="top">
+  <b class="logo">SpyBase</b>
+  <nav>
+    <button data-view="search" class="tab on">Поиск</button>
+    <button data-view="fav" class="tab">Избранное</button>
+  </nav>
+  <label class="login">Логин <input id="login" placeholder="demo_user" maxlength="32"></label>
+</header>
+
+<main>
+  <section id="view-search">
+    <form id="filters" class="filters">
+      <input name="q" placeholder="Текст, рекламодатель или домен" maxlength="100">
+      <select name="country"><option value="">Все страны</option></select>
+      <select name="niche"><option value="">Все ниши</option></select>
+      <label>от <input name="min_days" type="number" min="0" max="365" value="0"> дн. в показах</label>
+      <select name="sort">
+        <option value="last_seen">Сначала свежие</option>
+        <option value="days_active">Дольше всех в показах</option>
+        <option value="seen_count">Чаще всего встречались</option>
+      </select>
+      <button>Найти</button>
+    </form>
+    <p id="summary" class="muted"></p>
+    <div id="list" class="list"></div>
+    <div class="pager"><button id="prev">← Назад</button><button id="next">Дальше →</button></div>
+  </section>
+
+  <section id="view-fav" hidden>
+    <div id="favlist" class="list"></div>
+  </section>
+
+  <dialog id="card"></dialog>
+  <p id="error" class="error" hidden></p>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

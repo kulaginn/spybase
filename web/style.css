@@ -1,0 +1,29 @@
+/* Стили интерфейса SpyBase (Саргсян Л.) */
+:root { --bg: #f6f7f9; --card: #fff; --fg: #1d2330; --muted: #6b7385; --accent: #1f9d55; --line: #e1e4ea; --err: #c0392b; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--fg); }
+.top { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+.logo { font-size: 20px; color: var(--accent); }
+.tab { border: 0; background: none; padding: 6px 10px; cursor: pointer; color: var(--muted); }
+.tab.on { color: var(--fg); border-bottom: 2px solid var(--accent); }
+.login { margin-left: auto; color: var(--muted); }
+main { max-width: 960px; margin: 0 auto; padding: 16px 20px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.filters input[name=q] { flex: 1 1 260px; }
+input, select, button { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+input[type=number] { width: 70px; }
+button { cursor: pointer; }
+.list { display: grid; gap: 10px; }
+.ad { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; cursor: pointer; position: relative; }
+.ad:hover { border-color: var(--accent); }
+.ad-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chip { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--bg); color: var(--muted); }
+.chip.live { background: #e3f6eb; color: var(--accent); }
+.caption { margin: 6px 0; overflow-wrap: anywhere; }
+.muted { color: var(--muted); font-size: 13px; margin: 4px 0; }
+.pager { display: flex; justify-content: space-between; margin-top: 12px; }
+.error { color: var(--err); font-weight: 600; }
+dialog { max-width: 640px; width: calc(100% - 32px); border: 0; border-radius: 10px; padding: 20px; }
+dialog a { overflow-wrap: anywhere; display: block; margin-bottom: 12px; }
+.close { position: absolute; right: 12px; top: 10px; border: 0; font-size: 20px; }
+.del { position: absolute; right: 12px; top: 10px; }
