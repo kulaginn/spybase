@@ -44,30 +44,33 @@ def _row(r: sqlite3.Row, today: datetime | None = None) -> dict[str, Any]:
     return d
 
 
+_COUNT = """
+SELECT count(*) FROM ads a
+JOIN advertisers v ON v.id = a.advertiser_id
+JOIN niches n ON n.code = a.niche_code
+"""
+_FILTERS = """
+WHERE (:pattern IS NULL OR a.caption LIKE :pattern OR v.handle LIKE :pattern OR a.landing_domain LIKE :pattern)
+  AND (:country IS NULL OR a.country = :country)
+  AND (:niche IS NULL OR a.niche_code = :niche)
+  AND (:days = 0 OR julianday(a.last_seen) - julianday(a.first_seen) >= :days)
+"""
+
+
 def search(con: sqlite3.Connection, f: AdFilter) -> dict[str, Any]:
-    """Поиск объявлений. Все значения передаются параметрами — без склейки SQL из пользовательского ввода."""
-    where: list[str] = []
-    args: list[object] = []
-    if f.q:
-        where.append("(a.caption LIKE ? OR v.handle LIKE ? OR a.landing_domain LIKE ?)")
-        like = f"%{f.q}%"
-        args += [like, like, like]
-    if f.country:
-        where.append("a.country = ?")
-        args.append(f.country.upper())
-    if f.niche:
-        where.append("a.niche_code = ?")
-        args.append(f.niche)
-    if f.min_days:
-        where.append("julianday(a.last_seen) - julianday(a.first_seen) >= ?")
-        args.append(f.min_days)
-    cond = (" WHERE " + " AND ".join(where)) if where else ""
+    """Общие условия для счётчика и страницы. Порядок при равных значениях задаёт id."""
+    params = {
+        "pattern": f"%{f.q}%" if f.q else None,
+        "country": f.country.upper() or None,
+        "niche": f.niche or None,
+        "days": f.min_days,
+        "size": f.limit,
+        "start": f.offset,
+    }
     order = _SORT_SQL.get(f.sort, _SORT_SQL["last_seen"])
-    # cond собран только из фиксированных фрагментов выше, order — из белого списка _SORT_SQL,
-    # пользовательские значения идут параметрами (?) — поэтому S608 здесь ложное срабатывание
-    count_sql = "SELECT count(*) FROM ads a JOIN advertisers v ON v.id = a.advertiser_id" + cond  # noqa: S608
-    total = con.execute(count_sql, args).fetchone()[0]
-    rows = con.execute(_BASE + cond + f" ORDER BY {order} LIMIT ? OFFSET ?", [*args, f.limit, f.offset]).fetchall()
+    total = con.execute(_COUNT + _FILTERS, params).fetchone()[0]
+    query = _BASE + _FILTERS + f" ORDER BY {order}, a.id LIMIT :size OFFSET :start"
+    rows = con.execute(query, params).fetchall()
     return {"total": total, "items": [_row(r) for r in rows]}
 
 

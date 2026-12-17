@@ -19,6 +19,13 @@
 </header>
 
 <main>
+  <details style="margin-bottom:18px">
+    <summary style="cursor:pointer">Активность прототипа</summary>
+    <p>Успешные запросы с момента запуска журнала. Обновления страниц тоже учитываются.</p>
+    <button id="refreshCounts">Обновить</button>
+    <p id="counts" aria-live="polite"></p>
+    <p class="muted">Журнал сохраняет время, тип действия и номер объявления. Счётчики не показывают число людей.</p>
+  </details>
   <section id="view-search">
     <form id="filters" class="filters">
       <input name="q" placeholder="Текст, рекламодатель или домен" maxlength="100">

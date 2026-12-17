@@ -12,6 +12,12 @@ SpyBase — веб-сервис для медиабайеров: база пла
 | Исматов Амир | Data Analyst / AI-ML | `classifier.py` (ниши, FR-14), `analytics.py` (срок показа, группы похожих, FR-03); их тесты |
 | Саргсян Лион | Frontend & QA | `web/` (интерфейс), `errors.py` (ошибки), тесты API и ошибок, CI, pre-commit |
 
+## Макет и рабочий интерфейс
+
+[Макет на Tilda](https://spybase-demo.tilda.ws/) показывает расположение элементов на демонстрационных данных.
+Веб-интерфейс в папке `web/` работает с локальным FastAPI. События макета в журнал API не попадают.
+Учебная сборка читает JSON. Рабочий парсер TikTok развёртывается отдельно.
+
 ## Архитектура
 
 ```
@@ -36,16 +42,24 @@ uvicorn spybase.api:app --reload                  # http://127.0.0.1:8000 — и
 
 ## Проверки
 
+После установки зависимостей выполните в корне проекта следующие команды.
+
 ```bash
-ruff check .      # стиль, типовые ошибки, правила безопасности (S)
-mypy              # статическая проверка типов
-bandit -r spybase -c pyproject.toml
-pytest -q         # модульные и интеграционные тесты
+ruff check .
+mypy
+bandit -q -r spybase -c pyproject.toml
+python static_review.py
+node --check web/app.js
+python role_checks.py
+python check_demo.py
+python -m pytest -q tests/test_repository.py
 ```
 
-Все проверки автоматически запускаются в GitHub Actions на каждый push (`.github/workflows/ci.yml`),
-а локально — перед коммитом через pre-commit. Подробнее в [docs/STATIC_TESTING.md](docs/STATIC_TESTING.md).
-Как в проекте использовался ИИ — [docs/AI_USAGE.md](docs/AI_USAGE.md).
+Для проверки JavaScript нужен Node.js. Локальные проверки перед коммитом включаются командой `pre-commit install`.
+GitHub Actions настроен на статический анализ и базовые сценарии при push и pull request.
+Полный прогон pytest запускается вручную. Результаты и ограничения приведены в [отчёте](docs/STATIC_TESTING.md).
+
+[Репозиторий опыта](docs/Репозиторий_опыта.md) · [Использование ИИ](docs/AI_USAGE.md)
 
 ## API
 
@@ -55,5 +69,10 @@ pytest -q         # модульные и интеграционные тест�
 | GET | `/api/ads/{id}` | карточка объявления + похожие |
 | GET | `/api/niches`, `/api/stats` | справочник ниш, статистика базы |
 | GET/POST/DELETE | `/api/favorites[/{id}]` (заголовок `X-User`) | избранное пользователя |
+| GET | `/api/activity` | число событий по видам действий |
+
+Журнал хранится отдельно в `<путь к БД>.activity.db`. События отражают запросы к каталогу, применение фильтров,
+открытие карточек, добавление и удаление избранного. Это не число уникальных посетителей.
+`check_demo.py` использует временную базу и не пополняет рабочий журнал.
 
 Коды ошибок описаны в [docs/ERRORS.md](docs/ERRORS.md).
