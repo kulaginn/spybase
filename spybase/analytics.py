@@ -31,7 +31,7 @@ def days_active(first_seen: str, last_seen: str) -> int:
 
 
 def is_active(last_seen: str, today: datetime) -> bool:
-    return (today - _parse(last_seen)).days < ACTIVE_DAYS
+    return 0 <= (today - _parse(last_seen)).days < ACTIVE_DAYS
 
 
 def fingerprint(caption: str, top: int = 6) -> str:

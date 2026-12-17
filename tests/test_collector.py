@@ -44,3 +44,15 @@ def test_collect_counts_and_dedup(con):
 
 def test_only_paid_ads_in_db(filled):
     assert filled.execute("SELECT count(*) FROM ads WHERE source_id LIKE 'organic%'").fetchone()[0] == 0
+
+
+def test_reverse_order_and_time_zones(con):
+    collector.collect(con, [raw(seen_at="2026-11-02T03:00:00+03:00"), raw(seen_at="2026-11-01T00:00:00Z")])
+    row = con.execute("SELECT first_seen, last_seen FROM ads").fetchone()
+    assert tuple(row) == ("2026-11-01T00:00:00+00:00", "2026-11-02T00:00:00+00:00")
+
+
+def test_bad_records_do_not_stop_import(con):
+    rows = [None, raw(is_ad="false"), raw(seen_at="bad"), raw(landing="ftp://test.example"), raw()]
+    report = collector.collect(con, rows)
+    assert (report.received, report.rejected, report.new_ads) == (5, 4, 1)
