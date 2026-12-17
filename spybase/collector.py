@@ -32,6 +32,8 @@ def clean_url(url: str) -> tuple[str, str]:
     if not url:
         return "", ""
     parts = urlsplit(url if "://" in url else "https://" + url)
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        raise ValueError("некорректная ссылка")
     query = "&".join(p for p in parts.query.split("&") if p and not _TRACKING.match(p))
     domain = (parts.hostname or "").removeprefix("www.")
     clean = f"{parts.scheme}://{parts.netloc}{parts.path}" + (f"?{query}" if query else "")
@@ -40,7 +42,7 @@ def clean_url(url: str) -> tuple[str, str]:
 
 def normalize(raw: dict[str, Any]) -> NormalizedAd:
     """Приводит сырое объявление к единому виду. ValueError — объявление отбрасывается."""
-    if not raw.get("is_ad", False):
+    if raw.get("is_ad") is not True:
         raise ValueError("не реклама (органический ролик)")
     source_id = str(raw.get("id") or "").strip()
     advertiser = str(raw.get("advertiser") or "").strip().lstrip("@").lower()
@@ -53,6 +55,10 @@ def normalize(raw: dict[str, Any]) -> NormalizedAd:
         raise ValueError(f"неверный код страны: {country!r}")
     caption = " ".join(str(raw.get("caption") or "").split())[:2000]
     landing_url, domain = clean_url(str(raw.get("landing") or ""))
+    stamp = str(raw.get("seen_at") or now_iso())
+    moment = datetime.fromisoformat(stamp.removesuffix("Z") + ("+00:00" if stamp.endswith("Z") else ""))
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
     return NormalizedAd(
         source_id=source_id,
         advertiser=advertiser,
@@ -61,7 +67,7 @@ def normalize(raw: dict[str, Any]) -> NormalizedAd:
         cta=str(raw.get("cta") or "").strip()[:60],
         landing_url=landing_url,
         landing_domain=domain,
-        seen_at=str(raw.get("seen_at") or now_iso()),
+        seen_at=moment.astimezone(timezone.utc).isoformat(),
     )
 
 
@@ -76,8 +82,9 @@ def save(con: sqlite3.Connection, ad: NormalizedAd) -> bool:
     old = con.execute("SELECT id FROM ads WHERE source_id = ?", (ad.source_id,)).fetchone()
     if old:
         con.execute(
-            "UPDATE ads SET last_seen = max(last_seen, ?), seen_count = seen_count + 1 WHERE id = ?",
-            (ad.seen_at, old["id"]),
+            "UPDATE ads SET first_seen = min(first_seen, ?), last_seen = max(last_seen, ?), "
+            "seen_count = seen_count + 1 WHERE id = ?",
+            (ad.seen_at, ad.seen_at, old["id"]),
         )
         return False
     niche, score = classifier.classify(ad.caption, ad.landing_domain)
@@ -109,6 +116,10 @@ def collect(con: sqlite3.Connection, items: Iterable[dict[str, Any]], source: st
     started = now_iso()
     for raw in items:
         rep.received += 1
+        if not isinstance(raw, dict):
+            rep.rejected += 1
+            rep.reasons.append("ожидается объект объявления")
+            continue
         try:
             ad = normalize(raw)
         except ValueError as ex:

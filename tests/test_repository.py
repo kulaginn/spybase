@@ -39,3 +39,17 @@ def test_card_and_favorites(filled):
     assert [a["id"] for a in r.favorites(filled, "demo_user")] == [ad_id]
     assert r.remove_favorite(filled, "demo_user", ad_id) is True
     assert r.favorites(filled, "demo_user") == []
+
+
+def test_duration_filter_matches_cards(filled):
+    items = r.search(filled, r.AdFilter(limit=100))["items"]
+    for days in (0, 1, 2, 5, 15, 365):
+        result = r.search(filled, r.AdFilter(min_days=days, limit=100))
+        expected = [ad for ad in items if ad["days_active"] >= days]
+        assert result["total"] == len(expected)
+        assert result["items"] == expected
+
+
+def test_read_favorites_does_not_lock_database(filled):
+    assert r.favorites(filled, "reader") == []
+    assert not filled.in_transaction

@@ -23,7 +23,7 @@ class AdFilter:
 
 _SORT_SQL = {
     "last_seen": "a.last_seen DESC",
-    "days_active": "julianday(a.last_seen) - julianday(a.first_seen) DESC",
+    "days_active": "days_active(a.first_seen, a.last_seen) DESC",
     "seen_count": "a.seen_count DESC",
 }
 
@@ -53,7 +53,7 @@ _FILTERS = """
 WHERE (:pattern IS NULL OR a.caption LIKE :pattern OR v.handle LIKE :pattern OR a.landing_domain LIKE :pattern)
   AND (:country IS NULL OR a.country = :country)
   AND (:niche IS NULL OR a.niche_code = :niche)
-  AND (:days = 0 OR julianday(a.last_seen) - julianday(a.first_seen) >= :days)
+  AND (:days = 0 OR days_active(a.first_seen, a.last_seen) >= :days)
 """
 
 
@@ -122,8 +122,8 @@ def remove_favorite(con: sqlite3.Connection, login: str, ad_id: int) -> bool:
 
 
 def favorites(con: sqlite3.Connection, login: str) -> list[dict[str, Any]]:
-    uid = user_id(con, login)
     rows = con.execute(
-        _BASE + " JOIN favorites f ON f.ad_id = a.id WHERE f.user_id = ? ORDER BY f.added_at DESC", (uid,)
+        _BASE + " JOIN favorites f ON f.ad_id = a.id"
+        " JOIN users u ON u.id = f.user_id WHERE u.login = ? ORDER BY f.added_at DESC", (login,)
     ).fetchall()
     return [_row(r) for r in rows]

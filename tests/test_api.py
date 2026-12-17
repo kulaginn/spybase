@@ -41,3 +41,21 @@ def test_favorites_flow(client):
     assert client.post(f"/api/favorites/{ad_id}", headers=h).json()["added"] is False
     assert len(client.get("/api/favorites", headers=h).json()) == 1
     assert client.get("/api/favorites").status_code == 401
+
+
+def test_uniform_validation_error(client):
+    response = client.get("/api/ads?limit=oops")
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "E-107"
+
+
+def test_activity_and_user_isolation(client):
+    a, b = {"X-User": "user_a"}, {"X-User": "user_b"}
+    item = client.get("/api/ads?country=PL").json()["items"][0]
+    url = f"/api/favorites/{item['id']}"
+    assert client.post(url, headers=a).json()["added"]
+    assert not client.post(url, headers=a).json()["added"]
+    assert client.get("/api/favorites", headers=b).json() == []
+    assert client.delete(url, headers=b).status_code == 404
+    assert client.delete(url, headers=a).status_code == 200
+    assert client.get("/api/activity").json() == {"filter": 1, "add": 1, "remove": 1}
