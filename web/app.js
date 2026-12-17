@@ -131,3 +131,11 @@ async function init() {
 }
 
 init();
+
+$("#refreshCounts").addEventListener("click", async () => {
+  try {
+    const c = await api("/api/activity");
+    $("#counts").textContent = Object.entries({catalog:"Каталог", filter:"С фильтрами", card:"Карточки",
+      add:"Добавления", remove:"Удаления"}).map(([k,label]) => label+" — "+(c[k]||0)).join("   •   ");
+  } catch (err) { showError(err); }
+});

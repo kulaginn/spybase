@@ -6,7 +6,10 @@
 
 from __future__ import annotations
 
+import logging
 import os
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from fastapi import FastAPI, Header, Request
@@ -23,6 +26,27 @@ app = FastAPI(title="SpyBase API", version="0.1.0")
 con = db.connect(DB_PATH)
 
 
+LOG_PATH = DB_PATH + ".activity.db"
+
+
+def record(action: str, ad_id: int | None = None) -> None:
+    try:
+        with closing(sqlite3.connect(LOG_PATH, timeout=0.3)) as log:
+            log.execute("CREATE TABLE IF NOT EXISTS events (at_utc TEXT, action TEXT, ad_id INTEGER)")
+            log.execute("INSERT INTO events VALUES (CURRENT_TIMESTAMP, ?, ?)", (action, ad_id))
+            log.commit()
+    except sqlite3.Error:
+        logging.exception("Журнал активности недоступен")
+
+
+@app.get("/api/activity")
+def activity() -> dict:
+    if not Path(LOG_PATH).exists():
+        return {}
+    with closing(sqlite3.connect(LOG_PATH)) as log:
+        return dict(log.execute("SELECT action, count(*) FROM events GROUP BY action"))
+
+
 @app.exception_handler(ApiError)
 async def api_error(_: Request, ex: ApiError) -> JSONResponse:
     return JSONResponse(ex.body(), status_code=ex.status)
@@ -37,7 +61,9 @@ async def unexpected(_: Request, ex: Exception) -> JSONResponse:      # E-500: �
 def search_ads(q: str = "", country: str = "", niche: str = "", min_days: int = 0, sort: str = "last_seen",
                limit: int = 20, offset: int = 0) -> dict:
     validate_search(q, country, niche, min_days, sort, limit, offset, set(db.NICHES))
-    return repository.search(con, repository.AdFilter(q.strip(), country, niche, min_days, sort, limit, offset))
+    result = repository.search(con, repository.AdFilter(q.strip(), country, niche, min_days, sort, limit, offset))
+    record("filter" if q.strip() or country or niche or min_days else "catalog")
+    return result
 
 
 @app.get("/api/ads/{ad_id}")
@@ -45,6 +71,7 @@ def ad_card(ad_id: int) -> dict:
     ad = repository.get_ad(con, ad_id)
     if not ad:
         raise not_found("Объявление", ad_id)
+    record("card", ad_id)
     return ad
 
 
@@ -69,6 +96,8 @@ def add_favorite(ad_id: int, x_user: str = Header(default="")) -> dict:
     if not repository.get_ad(con, ad_id):
         raise not_found("Объявление", ad_id)
     added = repository.add_favorite(con, login, ad_id)
+    if added:
+        record("add", ad_id)
     return {"ok": True, "added": added}
 
 
@@ -76,6 +105,7 @@ def add_favorite(ad_id: int, x_user: str = Header(default="")) -> dict:
 def remove_favorite(ad_id: int, x_user: str = Header(default="")) -> dict:
     if not repository.remove_favorite(con, validate_login(x_user), ad_id):
         raise not_found("В избранном объявление", ad_id)
+    record("remove", ad_id)
     return {"ok": True}
 
 
