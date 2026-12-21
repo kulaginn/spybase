@@ -17,3 +17,7 @@ class TestInsights(unittest.TestCase):
     def test_missing(self):
         with self.assertRaisesRegex(ValueError, "description_ru"):
             m.validate(self.rows)
+
+    def test_shares(self):
+        self.assertEqual(m.shares([], "country"), {})
+        self.assertEqual(m.shares(self.rows, "country")["PL"], 66.67)

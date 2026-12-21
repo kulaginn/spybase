@@ -14,3 +14,9 @@ def validate(rows):
         for key in required:
             if not isinstance(row.get(key), str) or not row[key].strip():
                 raise ValueError(f"Строка {number}: нет поля {key}")
+
+
+def shares(rows, field):
+    counts = distribution(rows, field)
+    total = sum(counts.values())
+    return {k: round(v * 100 / total, 2) for k, v in counts.items()}
