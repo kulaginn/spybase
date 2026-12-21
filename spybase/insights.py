@@ -35,3 +35,7 @@ def international(rows):
 
 def button_report(rows):
     return {k: distribution([r for r in rows if r["country"] == k], "cta") for k in distribution(rows, "country")}
+
+
+def shared_domains(rows):
+    return {k: n for k, n in distribution(rows, "domain").items() if n > 1}

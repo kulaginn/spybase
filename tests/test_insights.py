@@ -30,3 +30,6 @@ class TestInsights(unittest.TestCase):
 
     def test_buttons(self):
         self.assertEqual(m.button_report(self.rows)["PL"], {"Kup": 2})
+
+    def test_shared(self):
+        self.assertEqual(m.shared_domains(self.rows), {"a.example": 2})
