@@ -51,3 +51,8 @@ class TestInsights(unittest.TestCase):
     def test_country(self):
         self.assertEqual(len(m.select_country(self.rows, " pl ")), 2)
         self.assertEqual(m.select_country(self.rows, "FR"), [])
+
+    def test_report(self):
+        data = [dict(r, description_ru="Описание") for r in self.rows]
+        self.assertEqual(m.report(data)["cards"], 3)
+        self.assertEqual(m.report([])["country_pct"], {})

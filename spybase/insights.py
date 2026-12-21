@@ -62,3 +62,17 @@ def select_country(rows, country):
     if not country:
         return list(rows)
     return [r for r in rows if r["country"] == country.strip().upper()]
+
+
+def report(rows):
+    validate(rows)
+    return {
+        "cards": len(rows),
+        "country": distribution(rows, "country"),
+        "country_pct": shares(rows, "country"),
+        "brands": distribution(rows, "brand"),
+        "multi_country": international(rows),
+        "buttons": button_report(rows),
+        "shared_domains": shared_domains(rows),
+        "variants": local_variants(rows),
+    }
