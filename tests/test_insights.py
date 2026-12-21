@@ -47,3 +47,7 @@ class TestInsights(unittest.TestCase):
         log = {"new_ads": 38, "updated": 46, "rejected": 3, "received": 87}
         self.assertTrue(m.reconcile(log))
         self.assertFalse(m.reconcile(dict(log, received=88)))
+
+    def test_country(self):
+        self.assertEqual(len(m.select_country(self.rows, " pl ")), 2)
+        self.assertEqual(m.select_country(self.rows, "FR"), [])

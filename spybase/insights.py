@@ -56,3 +56,9 @@ def repeats(rows):
 def reconcile(log):
     keys = ("new_ads", "updated", "rejected")
     return all(log[k] >= 0 for k in keys) and sum(log[k] for k in keys) == log["received"]
+
+
+def select_country(rows, country):
+    if not country:
+        return list(rows)
+    return [r for r in rows if r["country"] == country.strip().upper()]
