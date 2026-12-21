@@ -45,3 +45,29 @@ class BatchTests(unittest.TestCase):
     def test_blank(self):
         with self.assertRaises(ValueError):
             self.batch("  ")
+
+    def test_retry_after_failure(self):
+        real = collector.save
+
+        def fail_after_one(con, ad):
+            if self.totals()[0]:
+                raise RuntimeError("interrupted")
+            return real(con, ad)
+
+        with patch.object(collector, "save", side_effect=fail_after_one), self.assertRaises(RuntimeError):
+            self.batch()
+        self.assertIs(collector.save, real)
+        self.assertEqual(self.totals(), (0, None))
+        self.assertIsNotNone(self.batch())
+
+    def test_old_call(self):
+        collector.collect(self.con, self.rows)
+        self.assertEqual(self.totals(), (38, 84))
+
+    def test_favorites(self):
+        self.batch()
+        ad = repository.search(self.con, repository.AdFilter(country="PL"))["items"][0]
+        self.assertTrue(repository.add_favorite(self.con, "demo1", ad["id"]))
+        self.assertFalse(repository.add_favorite(self.con, "demo1", ad["id"]))
+        self.assertEqual(repository.favorites(self.con, "demo2"), [])
+        self.assertTrue(repository.remove_favorite(self.con, "demo1", ad["id"]))
