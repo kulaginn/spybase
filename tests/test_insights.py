@@ -1,0 +1,15 @@
+import unittest
+
+from spybase import insights as m
+
+
+class TestInsights(unittest.TestCase):
+    def setUp(self):
+        self.rows = [
+            {"brand": "A", "country": "PL", "domain": "a.example", "cta": "Kup", "count": 4},
+            {"brand": "A", "country": "IT", "domain": "a.example", "cta": "Vai", "count": 1},
+            {"brand": "B", "country": "PL", "domain": "b.example", "cta": "Kup", "count": 1},
+        ]
+
+    def test_frequency(self):
+        self.assertEqual(list(m.distribution(self.rows, "country").items()), [("PL", 2), ("IT", 1)])
