@@ -149,3 +149,34 @@ def collect(con: sqlite3.Connection, items: Iterable[dict[str, Any]], source: st
     """Совместимость со сборщиками без идентификатора партии."""
     with con:
         return _collect(con, items, source)
+
+
+def collect_batch(
+    con: sqlite3.Connection, items: list[dict[str, Any]], batch_id: str, source: str = "demo"
+) -> CollectReport | None:
+    """Идентификатор уникален для источника. None означает уже обработанную партию."""
+    from hashlib import sha256
+
+    if not source.strip() or source != source.strip():
+        raise ValueError("Укажите источник без пробелов по краям")
+    if not batch_id.strip() or batch_id != batch_id.strip():
+        raise ValueError("Укажите идентификатор партии без пробелов по краям")
+    payload = json.dumps(items, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    digest = sha256(payload.encode()).hexdigest()
+    with con:
+        con.execute(
+            "CREATE TABLE IF NOT EXISTS import_batches (source TEXT NOT NULL, "
+            "batch_id TEXT NOT NULL, digest TEXT NOT NULL, PRIMARY KEY(source, batch_id))"
+        )
+        added = con.execute(
+            "INSERT INTO import_batches(source,batch_id,digest) VALUES (?,?,?) "
+            "ON CONFLICT(source,batch_id) DO NOTHING", (source, batch_id, digest)
+        )
+        if not added.rowcount:
+            row = con.execute(
+                "SELECT digest FROM import_batches WHERE source=? AND batch_id=?", (source, batch_id)
+            ).fetchone()
+            if row[0] != digest:
+                raise ValueError("Под этим номером партии уже загружены другие данные")
+            return None
+        return _collect(con, items, source)
