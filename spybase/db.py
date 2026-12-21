@@ -53,6 +53,10 @@ CREATE TABLE IF NOT EXISTS favorites (
     PRIMARY KEY (user_id, ad_id)
 );
 
+CREATE INDEX IF NOT EXISTS ix_ads_recent ON ads (last_seen DESC, id);
+CREATE INDEX IF NOT EXISTS ix_ads_country_recent ON ads (country, last_seen DESC, id);
+CREATE INDEX IF NOT EXISTS ix_favorites_order ON favorites (user_id, added_at DESC, ad_id);
+
 CREATE TABLE IF NOT EXISTS collect_log (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     started_at  TEXT NOT NULL,
