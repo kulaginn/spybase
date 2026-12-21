@@ -56,3 +56,11 @@ class TestInsights(unittest.TestCase):
         data = [dict(r, description_ru="Описание") for r in self.rows]
         self.assertEqual(m.report(data)["cards"], 3)
         self.assertEqual(m.report([])["country_pct"], {})
+
+    def test_sample(self):
+        import json
+        from pathlib import Path
+
+        rows = json.loads(Path("data/ad_examples.json").read_text(encoding="utf-8"))
+        result = m.report(rows)
+        self.assertEqual(result["country"], {"PL": 6, "IT": 2, "EC": 2, "CA": 1, "GB": 1})
