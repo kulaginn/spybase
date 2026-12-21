@@ -88,6 +88,11 @@ def niches() -> dict:
     return db.NICHES
 
 
+@app.get("/api/imports/summary")
+def imports_summary() -> dict[str, int]:
+    return repository.import_summary(con)
+
+
 @app.get("/api/stats")
 def stats() -> dict:
     return repository.stats(con)
