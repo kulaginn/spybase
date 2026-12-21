@@ -138,7 +138,7 @@ def _collect(con: sqlite3.Connection, items: Iterable[dict[str, Any]], source: s
 
 
 def load_json(path: str | Path) -> list[dict[str, Any]]:
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         data = json.load(f)
     if not isinstance(data, list):
         raise ValueError("ожидается JSON-массив объявлений")

@@ -56,3 +56,9 @@ def test_bad_records_do_not_stop_import(con):
     rows = [None, raw(is_ad="false"), raw(seen_at="bad"), raw(landing="ftp://test.example"), raw()]
     report = collector.collect(con, rows)
     assert (report.received, report.rejected, report.new_ads) == (5, 4, 1)
+
+
+def test_json_with_bom(tmp_path):
+    path = tmp_path / "demo.json"
+    path.write_text('[{"caption":"Пример"}]', encoding="utf-8-sig")
+    assert collector.load_json(path) == [{"caption": "Пример"}]
