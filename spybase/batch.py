@@ -13,8 +13,13 @@ def main() -> None:
     parser.add_argument("--batch", required=True)
     parser.add_argument("--source", default="demo")
     args = parser.parse_args()
-    with closing(db.connect(args.db)) as con:
-        report = collector.collect_batch(con, collector.load_json(args.path), args.batch, args.source)
+    try:
+        rows = collector.load_json(args.path)
+        with closing(db.connect(args.db)) as con:
+            report = collector.collect_batch(con, rows, args.batch, args.source)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    else:
         print(report if report is not None else "Партия уже учтена. Счётчики сохранены.")
 
 
