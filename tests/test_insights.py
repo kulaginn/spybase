@@ -37,3 +37,8 @@ class TestInsights(unittest.TestCase):
     def test_variant(self):
         rows = self.rows + self.rows[:1]
         self.assertEqual(m.local_variants(rows), [{"brand": "A", "country": "PL", "cards": 2}])
+
+    def test_repeats(self):
+        self.assertEqual(m.repeats(self.rows), 3)
+        with self.assertRaises(ValueError):
+            m.repeats([{"count": 0}])

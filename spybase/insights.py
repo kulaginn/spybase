@@ -44,3 +44,10 @@ def shared_domains(rows):
 def local_variants(rows):
     counts = Counter((r["country"], r["brand"]) for r in rows)
     return [{"country": k[0], "brand": k[1], "cards": n} for k, n in sorted(counts.items()) if n > 1]
+
+
+def repeats(rows):
+    values = [r["count"] for r in rows]
+    if any(not isinstance(n, int) or isinstance(n, bool) or n < 1 for n in values):
+        raise ValueError("Нужно положительное целое число обнаружений")
+    return sum(values) - len(values)
