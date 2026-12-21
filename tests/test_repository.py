@@ -73,3 +73,12 @@ def test_observations_and_cards(filled):
     assert report["ads"] == 38
     assert report["observations"] == 84
     assert sum(report["by_country"].values()) == sum(report["by_niche"].values()) == report["ads"]
+
+
+def test_country_pages_are_stable(filled):
+    filled.execute("UPDATE ads SET last_seen='2026-12-01T00:00:00+00:00' WHERE country='PL'")
+    first = r.search(filled, r.AdFilter(country="PL", limit=2))
+    second = r.search(filled, r.AdFilter(country="PL", limit=2, offset=2))
+    ids = [row["id"] for row in first["items"] + second["items"]]
+    assert first["total"] == second["total"] == 4
+    assert ids == sorted(set(ids)) and len(ids) == 4

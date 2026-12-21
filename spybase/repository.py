@@ -92,7 +92,9 @@ def get_ad(con: sqlite3.Connection, ad_id: int) -> dict[str, Any] | None:
 
 def stats(con: sqlite3.Connection) -> dict[str, Any]:
     by_country = con.execute("SELECT country, count(*) c FROM ads GROUP BY country ORDER BY c DESC, country").fetchall()
-    by_niche = con.execute("SELECT niche_code, count(*) c FROM ads GROUP BY niche_code ORDER BY c DESC, niche_code").fetchall()
+    by_niche = con.execute(
+        "SELECT niche_code, count(*) c FROM ads GROUP BY niche_code ORDER BY c DESC, niche_code"
+    ).fetchall()
     counts = con.execute("SELECT COUNT(*), COALESCE(SUM(seen_count),0) FROM ads").fetchone()
     return {
         "ads": counts[0],
