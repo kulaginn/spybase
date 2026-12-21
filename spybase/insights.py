@@ -20,3 +20,10 @@ def shares(rows, field):
     counts = distribution(rows, field)
     total = sum(counts.values())
     return {k: round(v * 100 / total, 2) for k, v in counts.items()}
+
+
+def markets(rows):
+    result = {}
+    for row in rows:
+        result.setdefault(row["brand"], set()).add(row["country"])
+    return {k: sorted(v) for k, v in sorted(result.items())}

@@ -21,3 +21,6 @@ class TestInsights(unittest.TestCase):
     def test_shares(self):
         self.assertEqual(m.shares([], "country"), {})
         self.assertEqual(m.shares(self.rows, "country")["PL"], 66.67)
+
+    def test_markets(self):
+        self.assertEqual(m.markets(self.rows)["A"], ["IT", "PL"])
