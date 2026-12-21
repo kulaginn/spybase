@@ -83,7 +83,7 @@ def get_ad(con: sqlite3.Connection, ad_id: int) -> dict[str, Any] | None:
         return None
     ad = _row(r)
     similar = con.execute(
-        _BASE + " WHERE a.group_key = ? AND a.id != ? ORDER BY a.last_seen DESC LIMIT 10",
+        _BASE + " WHERE a.group_key = ? AND a.id != ? ORDER BY a.last_seen DESC, a.id LIMIT 10",
         (ad["group_key"], ad_id),
     ).fetchall() if ad["group_key"] else []
     ad["similar"] = [_row(s) for s in similar]
@@ -91,8 +91,8 @@ def get_ad(con: sqlite3.Connection, ad_id: int) -> dict[str, Any] | None:
 
 
 def stats(con: sqlite3.Connection) -> dict[str, Any]:
-    by_country = con.execute("SELECT country, count(*) c FROM ads GROUP BY country ORDER BY c DESC").fetchall()
-    by_niche = con.execute("SELECT niche_code, count(*) c FROM ads GROUP BY niche_code ORDER BY c DESC").fetchall()
+    by_country = con.execute("SELECT country, count(*) c FROM ads GROUP BY country ORDER BY c DESC, country").fetchall()
+    by_niche = con.execute("SELECT niche_code, count(*) c FROM ads GROUP BY niche_code ORDER BY c DESC, niche_code").fetchall()
     return {
         "ads": con.execute("SELECT count(*) FROM ads").fetchone()[0],
         "advertisers": con.execute("SELECT count(*) FROM advertisers").fetchone()[0],
@@ -126,7 +126,7 @@ def remove_favorite(con: sqlite3.Connection, login: str, ad_id: int) -> bool:
 def favorites(con: sqlite3.Connection, login: str) -> list[dict[str, Any]]:
     rows = con.execute(
         _BASE + " JOIN favorites f ON f.ad_id = a.id"
-        " JOIN users u ON u.id = f.user_id WHERE u.login = ? ORDER BY f.added_at DESC", (login,)
+        " JOIN users u ON u.id = f.user_id WHERE u.login = ? ORDER BY f.added_at DESC, a.id", (login,)
     ).fetchall()
     return [_row(r) for r in rows]
 
