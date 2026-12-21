@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from . import analytics, classifier
 from .models import CollectReport, NormalizedAd
 
-_TRACKING = re.compile(r"^(utm_|ttclid|fbclid|gclid)", re.I)
+_TRACKING = re.compile(r"^(?:utm_|(?:ttclid|fbclid|gclid)(?:=|$))", re.I)
 
 
 def now_iso() -> str:

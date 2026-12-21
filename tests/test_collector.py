@@ -67,3 +67,9 @@ def test_json_with_bom(tmp_path):
 def test_out_of_range_utc_does_not_abort_import(con):
     report = collector.collect(con, [raw(seen_at="0001-01-01T00:00:00+05:00"), raw()])
     assert report.rejected == 1 and report.new_ads == 1
+
+
+def test_landing_keeps_distinct_parameters():
+    url, domain = collector.clean_url("shop.example/p?gclid=ad&gclid_backup=x&ttclid=1&id=2&id=3&UTM_X=4")
+    assert url == "https://shop.example/p?gclid_backup=x&id=2&id=3"
+    assert domain == "shop.example"
