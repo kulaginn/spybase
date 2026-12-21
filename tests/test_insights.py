@@ -68,3 +68,7 @@ class TestInsights(unittest.TestCase):
     def test_order(self):
         rows = [dict(r, description_ru="Текст") for r in self.rows]
         self.assertEqual(m.report(rows), m.report(rows[::-1]))
+
+    def test_spaces(self):
+        with self.assertRaisesRegex(ValueError, "brand"):
+            m.validate([dict(self.rows[0], brand="   ")])
