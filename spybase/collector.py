@@ -110,7 +110,7 @@ def save(con: sqlite3.Connection, ad: NormalizedAd) -> bool:
     return True
 
 
-def collect(con: sqlite3.Connection, items: Iterable[dict[str, Any]], source: str = "demo") -> CollectReport:
+def _collect(con: sqlite3.Connection, items: Iterable[dict[str, Any]], source: str = "demo") -> CollectReport:
     """Один прогон сбора: нормализация → сохранение → запись в журнал сбора."""
     rep = CollectReport(source=source)
     started = now_iso()
@@ -134,7 +134,6 @@ def collect(con: sqlite3.Connection, items: Iterable[dict[str, Any]], source: st
         "INSERT INTO collect_log (started_at, source, received, new_ads, updated, rejected) VALUES (?,?,?,?,?,?)",
         (started, source, rep.received, rep.new_ads, rep.updated, rep.rejected),
     )
-    con.commit()
     return rep
 
 
@@ -144,3 +143,9 @@ def load_json(path: str | Path) -> list[dict[str, Any]]:
     if not isinstance(data, list):
         raise ValueError("ожидается JSON-массив объявлений")
     return data
+
+
+def collect(con: sqlite3.Connection, items: Iterable[dict[str, Any]], source: str = "demo") -> CollectReport:
+    """Совместимость со сборщиками без идентификатора партии."""
+    with con:
+        return _collect(con, items, source)
