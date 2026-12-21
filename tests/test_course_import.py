@@ -71,3 +71,21 @@ class BatchTests(unittest.TestCase):
         self.assertFalse(repository.add_favorite(self.con, "demo1", ad["id"]))
         self.assertEqual(repository.favorites(self.con, "demo2"), [])
         self.assertTrue(repository.remove_favorite(self.con, "demo1", ad["id"]))
+
+    def test_persistent_batch(self):
+        import tempfile
+        from contextlib import closing
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.db"
+            with closing(db.connect(path)) as first:
+                collector.collect_batch(first, self.rows, "persist")
+            with closing(db.connect(path)) as second:
+                reordered = [dict(reversed(list(row.items()))) for row in self.rows]
+                self.assertIsNone(collector.collect_batch(second, reordered, "persist"))
+                self.assertEqual(second.execute("SELECT SUM(seen_count) FROM ads").fetchone()[0], 84)
+
+    def test_blank_source(self):
+        with self.assertRaises(ValueError):
+            collector.collect_batch(self.con, self.rows, "a", " ")
