@@ -17,7 +17,12 @@ const el = (tag, cls, text) => {
 const login = () => $("#login").value.trim() || "demo_user";
 
 async function api(path, opts = {}) {
-  const res = await fetch(path, { ...opts, headers: { "X-User": login(), ...(opts.headers || {}) } });
+  const headers = { ...opts.headers };
+  if (path.startsWith("/api/favorites")) {
+    if (!/^[a-zA-Z0-9_.-]{3,32}$/.test(login())) throw new Error("E-201: проверьте логин (3–32 латинских символа, цифры, точка, дефис или подчёркивание)");
+    headers["X-User"] = login();
+  }
+  const res = await fetch(path, { ...opts, headers });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg = body.error ? `${body.error.code}: ${body.error.message}` : `Ошибка ${res.status}`;
@@ -38,7 +43,7 @@ function adRow(ad) {
   head.append(el("b", "", "@" + ad.advertiser), el("span", "chip", ad.country), el("span", "chip", ad.niche_title));
   if (ad.is_active) head.append(el("span", "chip live", "в показах"));
   row.append(head, el("p", "caption", ad.caption || "— без подписи —"));
-  row.append(el("p", "muted", `${ad.days_active} дн. в показах · встречалось ${ad.seen_count} раз · ${ad.landing_domain || "без лендинга"}`));
+  row.append(el("p", "muted", `${ad.days_active} дн. наблюдения · встречалось ${ad.seen_count} раз · ${ad.landing_domain || "без лендинга"}`));
   row.addEventListener("click", () => openCard(ad.id));
   return row;
 }
@@ -47,6 +52,7 @@ async function search(e) {
   if (e) { e.preventDefault(); offset = 0; }
   showError(null);
   const params = new URLSearchParams(new FormData($("#filters")));
+  if (!params.get("min_days")) params.set("min_days", "0");
   params.set("limit", PAGE);
   params.set("offset", offset);
   try {
@@ -82,17 +88,20 @@ async function openCard(id) {
     d.replaceChildren(
       close, el("h3", "", "@" + ad.advertiser), el("p", "caption", ad.caption),
       el("p", "", `Страна: ${ad.country} · Ниша: ${ad.niche_title} (уверенность ${Math.round(ad.niche_score * 100)}%)`),
-      el("p", "", `Кнопка: ${ad.cta || "—"} · В показах: ${ad.first_seen.slice(0, 10)} — ${ad.last_seen.slice(0, 10)} (${ad.days_active} дн.)`),
+      el("p", "", `Кнопка: ${ad.cta || "—"} · Период наблюдения: ${ad.first_seen.slice(0, 10)} — ${ad.last_seen.slice(0, 10)} (${ad.days_active} дн.)`),
       el("p", "", "Лендинг: "), link, fav, sim,
     );
     d.showModal();
   } catch (err) { showError(err); }
 }
 
+let favoriteRequest = 0;
 async function loadFavorites() {
+  const request = ++favoriteRequest;
   showError(null);
   try {
     const items = await api("/api/favorites");
+    if (request !== favoriteRequest) return;
     const list = $("#favlist");
     list.replaceChildren(...items.map((ad) => {
       const row = adRow(ad);
@@ -123,6 +132,10 @@ async function init() {
     const ns = document.querySelector("[name=niche]");
     Object.entries(niches).forEach(([code, title]) => { const o = el("option", "", title); o.value = code; ns.append(o); });
   } catch (err) { showError(err); }
+  $("#login").addEventListener("input", () => {
+    $("#favlist").replaceChildren();
+    if (!$("#view-fav").hidden) loadFavorites();
+  });
   $("#filters").addEventListener("submit", search);
   $("#prev").addEventListener("click", () => { offset = Math.max(0, offset - PAGE); search(); });
   $("#next").addEventListener("click", () => { offset += PAGE; search(); });

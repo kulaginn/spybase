@@ -8,6 +8,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+from .analytics import days_active
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS advertisers (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -74,6 +76,7 @@ NICHES = {
 def connect(path: str | Path = "spybase.db") -> sqlite3.Connection:
     """Открывает базу, включает внешние ключи и создаёт схему, если её ещё нет."""
     con = sqlite3.connect(str(path), check_same_thread=False)
+    con.create_function("days_active", 2, days_active, deterministic=True)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     con.executescript(SCHEMA)

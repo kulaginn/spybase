@@ -13,6 +13,7 @@ from contextlib import closing
 from pathlib import Path
 
 from fastapi import FastAPI, Header, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -50,6 +51,13 @@ def activity() -> dict:
 @app.exception_handler(ApiError)
 async def api_error(_: Request, ex: ApiError) -> JSONResponse:
     return JSONResponse(ex.body(), status_code=ex.status)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_type(_: Request, ex: RequestValidationError) -> JSONResponse:
+    field = ex.errors()[0]["loc"][-1]
+    error = ApiError("E-107", f"Параметр {field} имеет неверный тип", 422)
+    return JSONResponse(error.body(), status_code=error.status)
 
 
 @app.exception_handler(Exception)
