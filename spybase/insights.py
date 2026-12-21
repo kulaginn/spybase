@@ -39,3 +39,8 @@ def button_report(rows):
 
 def shared_domains(rows):
     return {k: n for k, n in distribution(rows, "domain").items() if n > 1}
+
+
+def local_variants(rows):
+    counts = Counter((r["country"], r["brand"]) for r in rows)
+    return [{"country": k[0], "brand": k[1], "cards": n} for k, n in sorted(counts.items()) if n > 1]

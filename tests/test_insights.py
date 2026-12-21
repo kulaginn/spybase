@@ -33,3 +33,7 @@ class TestInsights(unittest.TestCase):
 
     def test_shared(self):
         self.assertEqual(m.shared_domains(self.rows), {"a.example": 2})
+
+    def test_variant(self):
+        rows = self.rows + self.rows[:1]
+        self.assertEqual(m.local_variants(rows), [{"brand": "A", "country": "PL", "cards": 2}])
