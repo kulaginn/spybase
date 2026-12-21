@@ -6,3 +6,11 @@ def distribution(rows, field):
     """Частоты по непустому полю с устойчивым порядком при равенстве."""
     counts = Counter(row[field] for row in rows if row.get(field))
     return dict(sorted(counts.items(), key=lambda pair: (-pair[1], pair[0])))
+
+
+def validate(rows):
+    required = ("country", "brand", "domain", "cta", "description_ru")
+    for number, row in enumerate(rows, 1):
+        for key in required:
+            if not isinstance(row.get(key), str) or not row[key].strip():
+                raise ValueError(f"Строка {number}: нет поля {key}")

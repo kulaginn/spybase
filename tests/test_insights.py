@@ -13,3 +13,7 @@ class TestInsights(unittest.TestCase):
 
     def test_frequency(self):
         self.assertEqual(list(m.distribution(self.rows, "country").items()), [("PL", 2), ("IT", 1)])
+
+    def test_missing(self):
+        with self.assertRaisesRegex(ValueError, "description_ru"):
+            m.validate(self.rows)
