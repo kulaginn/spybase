@@ -42,3 +42,8 @@ class TestInsights(unittest.TestCase):
         self.assertEqual(m.repeats(self.rows), 3)
         with self.assertRaises(ValueError):
             m.repeats([{"count": 0}])
+
+    def test_balance(self):
+        log = {"new_ads": 38, "updated": 46, "rejected": 3, "received": 87}
+        self.assertTrue(m.reconcile(log))
+        self.assertFalse(m.reconcile(dict(log, received=88)))

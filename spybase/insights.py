@@ -51,3 +51,8 @@ def repeats(rows):
     if any(not isinstance(n, int) or isinstance(n, bool) or n < 1 for n in values):
         raise ValueError("Нужно положительное целое число обнаружений")
     return sum(values) - len(values)
+
+
+def reconcile(log):
+    keys = ("new_ads", "updated", "rejected")
+    return all(log[k] >= 0 for k in keys) and sum(log[k] for k in keys) == log["received"]
