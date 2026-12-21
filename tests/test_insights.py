@@ -27,3 +27,6 @@ class TestInsights(unittest.TestCase):
 
     def test_international(self):
         self.assertEqual(list(m.international(self.rows)), ["A"])
+
+    def test_buttons(self):
+        self.assertEqual(m.button_report(self.rows)["PL"], {"Kup": 2})

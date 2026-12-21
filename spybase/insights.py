@@ -31,3 +31,7 @@ def markets(rows):
 
 def international(rows):
     return {k: v for k, v in markets(rows).items() if len(v) > 1}
+
+
+def button_report(rows):
+    return {k: distribution([r for r in rows if r["country"] == k], "cta") for k in distribution(rows, "country")}
