@@ -64,3 +64,7 @@ class TestInsights(unittest.TestCase):
         rows = json.loads(Path("data/ad_examples.json").read_text(encoding="utf-8"))
         result = m.report(rows)
         self.assertEqual(result["country"], {"PL": 6, "IT": 2, "EC": 2, "CA": 1, "GB": 1})
+
+    def test_order(self):
+        rows = [dict(r, description_ru="Текст") for r in self.rows]
+        self.assertEqual(m.report(rows), m.report(rows[::-1]))
