@@ -73,3 +73,8 @@ def test_landing_keeps_distinct_parameters():
     url, domain = collector.clean_url("shop.example/p?gclid=ad&gclid_backup=x&ttclid=1&id=2&id=3&UTM_X=4")
     assert url == "https://shop.example/p?gclid_backup=x&id=2&id=3"
     assert domain == "shop.example"
+
+
+def test_zero_id_and_invalid_types(con):
+    report = collector.collect(con, [raw(id=0), raw(id="0"), raw(id=True), raw(id=["0"]), raw(id={})])
+    assert (report.new_ads, report.updated, report.rejected) == (1, 1, 3)

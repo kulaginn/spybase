@@ -44,7 +44,10 @@ def normalize(raw: dict[str, Any]) -> NormalizedAd:
     """Приводит сырое объявление к единому виду. ValueError — объявление отбрасывается."""
     if raw.get("is_ad") is not True:
         raise ValueError("не реклама (органический ролик)")
-    source_id = str(raw.get("id") or "").strip()
+    identifier = raw.get("id")
+    if isinstance(identifier, bool) or not isinstance(identifier, (int, str)):
+        raise ValueError("неверный идентификатор")
+    source_id = str(identifier).strip()
     advertiser = str(raw.get("advertiser") or "").strip().lstrip("@").lower()
     country = str(raw.get("country") or "").strip().upper()
     if not source_id:
