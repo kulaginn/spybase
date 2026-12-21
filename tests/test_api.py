@@ -65,3 +65,12 @@ def test_import_summary(client):
     response = client.get("/api/imports/summary")
     assert response.status_code == 200
     assert response.json() == {"runs": 1, "received": 87, "new_ads": 38, "updated": 46, "rejected": 3}
+
+
+def test_empty_activity_file(client):
+    from pathlib import Path
+
+    from spybase import api
+
+    Path(api.LOG_PATH).touch()
+    assert client.get("/api/activity").json() == {}
