@@ -62,3 +62,8 @@ def test_json_with_bom(tmp_path):
     path = tmp_path / "demo.json"
     path.write_text('[{"caption":"Пример"}]', encoding="utf-8-sig")
     assert collector.load_json(path) == [{"caption": "Пример"}]
+
+
+def test_out_of_range_utc_does_not_abort_import(con):
+    report = collector.collect(con, [raw(seen_at="0001-01-01T00:00:00+05:00"), raw()])
+    assert report.rejected == 1 and report.new_ads == 1

@@ -56,9 +56,13 @@ def normalize(raw: dict[str, Any]) -> NormalizedAd:
     caption = " ".join(str(raw.get("caption") or "").split())[:2000]
     landing_url, domain = clean_url(str(raw.get("landing") or ""))
     stamp = str(raw.get("seen_at") or now_iso())
-    moment = datetime.fromisoformat(stamp.removesuffix("Z") + ("+00:00" if stamp.endswith("Z") else ""))
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
+    try:
+        moment = datetime.fromisoformat(stamp.removesuffix("Z") + ("+00:00" if stamp.endswith("Z") else ""))
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        seen_at = moment.astimezone(timezone.utc).isoformat()
+    except (ValueError, OverflowError) as exc:
+        raise ValueError("неверная дата наблюдения") from exc
     return NormalizedAd(
         source_id=source_id,
         advertiser=advertiser,
@@ -67,7 +71,7 @@ def normalize(raw: dict[str, Any]) -> NormalizedAd:
         cta=str(raw.get("cta") or "").strip()[:60],
         landing_url=landing_url,
         landing_domain=domain,
-        seen_at=moment.astimezone(timezone.utc).isoformat(),
+        seen_at=seen_at,
     )
 
 
