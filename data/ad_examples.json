@@ -1,0 +1,86 @@
+[
+  {
+    "brand": "Shopify",
+    "country": "CA",
+    "description_ru": "Бесплатный пробный период для запуска магазина",
+    "cta": "Start for free",
+    "domain": "www.shopify.com"
+  },
+  {
+    "brand": "Samsung",
+    "country": "IT",
+    "description_ru": "Перенос приложений на новый Galaxy через Smart Switch",
+    "cta": "Scopri di più",
+    "domain": "www.samsung.com"
+  },
+  {
+    "brand": "Adobe Firefly",
+    "country": "PL",
+    "description_ru": "Скидка до 60% на Firefly к Black Friday",
+    "cta": "Kup",
+    "domain": "www.adobe.com"
+  },
+  {
+    "brand": "Vasco",
+    "country": "PL",
+    "description_ru": "Скидка 20% на электронные переводчики и аксессуары",
+    "cta": "Kup",
+    "domain": "vasco-electronics.pl"
+  },
+  {
+    "brand": "SkyShowtime",
+    "country": "PL",
+    "description_ru": "Приглашение посмотреть второй сезон сериала «Strefa gangsterów»",
+    "cta": "Zarejestruj się",
+    "domain": "www.skyshowtime.com"
+  },
+  {
+    "brand": "Spotify",
+    "country": "GB",
+    "description_ru": "Пробный доступ к возможностям Spotify Premium",
+    "cta": "Sign up",
+    "domain": "www.spotify.com"
+  },
+  {
+    "brand": "Adobe Creative Cloud",
+    "country": "EC",
+    "description_ru": "Студенческая скидка 80% на Creative Cloud Pro к Black Friday",
+    "cta": "Comprar ahora",
+    "domain": "www.adobe.com"
+  },
+  {
+    "brand": "Crunchyroll",
+    "country": "EC",
+    "description_ru": "Предложение на шесть месяцев подписки к Black Friday",
+    "cta": "Ver ahora",
+    "domain": "www.crunchyroll.com"
+  },
+  {
+    "brand": "Vasco",
+    "country": "PL",
+    "description_ru": "Акцент на ограниченном сроке большой акции года",
+    "cta": "Kup",
+    "domain": "vasco-electronics.pl"
+  },
+  {
+    "brand": "Samsung",
+    "country": "PL",
+    "description_ru": "Демонстрация открытия холодильника лёгким касанием, когда руки заняты",
+    "cta": "Dowiedz się więcej",
+    "domain": "www.samsung.com"
+  },
+  {
+    "brand": "Prime Video",
+    "country": "PL",
+    "description_ru": "Премьера Blade Runner 2099 для польской аудитории",
+    "cta": "Obejrzyj",
+    "domain": "www.primevideo.com"
+  },
+  {
+    "brand": "Prime Video",
+    "country": "IT",
+    "description_ru": "Итальянская версия продвижения Blade Runner 2099",
+    "cta": "Guarda ora",
+    "domain": "www.primevideo.com"
+  }
+]
