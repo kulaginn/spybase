@@ -72,3 +72,7 @@ class TestInsights(unittest.TestCase):
     def test_spaces(self):
         with self.assertRaisesRegex(ValueError, "brand"):
             m.validate([dict(self.rows[0], brand="   ")])
+
+    def test_rounding(self):
+        rows = [{"brand": key} for key in "ABC"]
+        self.assertAlmostEqual(sum(m.shares(rows, "brand").values()), 100, delta=0.02)
