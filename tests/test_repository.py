@@ -66,3 +66,10 @@ def test_literal_search(filled):
 def test_delete_without_account(filled):
     assert not r.remove_favorite(filled, "absent", 1)
     assert not filled.execute("SELECT id FROM users WHERE login='absent'").fetchone()
+
+
+def test_observations_and_cards(filled):
+    report = r.stats(filled)
+    assert report["ads"] == 38
+    assert report["observations"] == 84
+    assert sum(report["by_country"].values()) == sum(report["by_niche"].values()) == report["ads"]
