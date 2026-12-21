@@ -127,3 +127,13 @@ def favorites(con: sqlite3.Connection, login: str) -> list[dict[str, Any]]:
         " JOIN users u ON u.id = f.user_id WHERE u.login = ? ORDER BY f.added_at DESC", (login,)
     ).fetchall()
     return [_row(r) for r in rows]
+
+
+def import_summary(con: sqlite3.Connection) -> dict[str, int]:
+    """Итоги всех завершённых запусков, без имён файлов и содержимого объявлений."""
+    row = con.execute(
+        "SELECT COUNT(*) AS runs, COALESCE(SUM(received),0) AS received, "
+        "COALESCE(SUM(new_ads),0) AS new_ads, COALESCE(SUM(updated),0) AS updated, "
+        "COALESCE(SUM(rejected),0) AS rejected FROM collect_log"
+    ).fetchone()
+    return dict(row)
