@@ -53,3 +53,11 @@ def test_duration_filter_matches_cards(filled):
 def test_read_favorites_does_not_lock_database(filled):
     assert r.favorites(filled, "reader") == []
     assert not filled.in_transaction
+
+
+def test_literal_search(filled):
+    filled.execute("UPDATE ads SET caption='Save 50%!_today' WHERE id=1")
+    for fragment in ("50%!_", "!_today", "%!_today"):
+        result = r.search(filled, r.AdFilter(q=fragment))
+        assert result["total"] == 1 and result["items"][0]["id"] == 1
+    assert not r.search(filled, r.AdFilter(q="Sav_ 50"))["total"]

@@ -50,7 +50,8 @@ JOIN advertisers v ON v.id = a.advertiser_id
 JOIN niches n ON n.code = a.niche_code
 """
 _FILTERS = """
-WHERE (:pattern IS NULL OR a.caption LIKE :pattern OR v.handle LIKE :pattern OR a.landing_domain LIKE :pattern)
+WHERE (:pattern IS NULL OR a.caption LIKE :pattern ESCAPE '!'
+       OR v.handle LIKE :pattern ESCAPE '!' OR a.landing_domain LIKE :pattern ESCAPE '!')
   AND (:country IS NULL OR a.country = :country)
   AND (:niche IS NULL OR a.niche_code = :niche)
   AND (:days = 0 OR days_active(a.first_seen, a.last_seen) >= :days)
@@ -59,8 +60,9 @@ WHERE (:pattern IS NULL OR a.caption LIKE :pattern OR v.handle LIKE :pattern OR 
 
 def search(con: sqlite3.Connection, f: AdFilter) -> dict[str, Any]:
     """Общие условия для счётчика и страницы. Порядок при равных значениях задаёт id."""
+    literal = f.q.replace("!", "!!").replace("%", "!%").replace("_", "!_")
     params = {
-        "pattern": f"%{f.q}%" if f.q else None,
+        "pattern": f"%{literal}%" if f.q else None,
         "country": f.country.upper() or None,
         "niche": f.niche or None,
         "days": f.min_days,
