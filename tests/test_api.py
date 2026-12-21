@@ -59,3 +59,18 @@ def test_activity_and_user_isolation(client):
     assert client.delete(url, headers=b).status_code == 404
     assert client.delete(url, headers=a).status_code == 200
     assert client.get("/api/activity").json() == {"filter": 1, "add": 1, "remove": 1}
+
+
+def test_import_summary(client):
+    response = client.get("/api/imports/summary")
+    assert response.status_code == 200
+    assert response.json() == {"runs": 1, "received": 87, "new_ads": 38, "updated": 46, "rejected": 3}
+
+
+def test_empty_activity_file(client):
+    from pathlib import Path
+
+    from spybase import api
+
+    Path(api.LOG_PATH).touch()
+    assert client.get("/api/activity").json() == {}

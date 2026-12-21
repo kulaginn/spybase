@@ -50,7 +50,8 @@ JOIN advertisers v ON v.id = a.advertiser_id
 JOIN niches n ON n.code = a.niche_code
 """
 _FILTERS = """
-WHERE (:pattern IS NULL OR a.caption LIKE :pattern OR v.handle LIKE :pattern OR a.landing_domain LIKE :pattern)
+WHERE (:pattern IS NULL OR a.caption LIKE :pattern ESCAPE '!'
+       OR v.handle LIKE :pattern ESCAPE '!' OR a.landing_domain LIKE :pattern ESCAPE '!')
   AND (:country IS NULL OR a.country = :country)
   AND (:niche IS NULL OR a.niche_code = :niche)
   AND (:days = 0 OR days_active(a.first_seen, a.last_seen) >= :days)
@@ -59,8 +60,9 @@ WHERE (:pattern IS NULL OR a.caption LIKE :pattern OR v.handle LIKE :pattern OR 
 
 def search(con: sqlite3.Connection, f: AdFilter) -> dict[str, Any]:
     """Общие условия для счётчика и страницы. Порядок при равных значениях задаёт id."""
+    literal = f.q.replace("!", "!!").replace("%", "!%").replace("_", "!_")
     params = {
-        "pattern": f"%{f.q}%" if f.q else None,
+        "pattern": f"%{literal}%" if f.q else None,
         "country": f.country.upper() or None,
         "niche": f.niche or None,
         "days": f.min_days,
@@ -81,7 +83,7 @@ def get_ad(con: sqlite3.Connection, ad_id: int) -> dict[str, Any] | None:
         return None
     ad = _row(r)
     similar = con.execute(
-        _BASE + " WHERE a.group_key = ? AND a.id != ? ORDER BY a.last_seen DESC LIMIT 10",
+        _BASE + " WHERE a.group_key = ? AND a.id != ? ORDER BY a.last_seen DESC, a.id LIMIT 10",
         (ad["group_key"], ad_id),
     ).fetchall() if ad["group_key"] else []
     ad["similar"] = [_row(s) for s in similar]
@@ -89,10 +91,14 @@ def get_ad(con: sqlite3.Connection, ad_id: int) -> dict[str, Any] | None:
 
 
 def stats(con: sqlite3.Connection) -> dict[str, Any]:
-    by_country = con.execute("SELECT country, count(*) c FROM ads GROUP BY country ORDER BY c DESC").fetchall()
-    by_niche = con.execute("SELECT niche_code, count(*) c FROM ads GROUP BY niche_code ORDER BY c DESC").fetchall()
+    by_country = con.execute("SELECT country, count(*) c FROM ads GROUP BY country ORDER BY c DESC, country").fetchall()
+    by_niche = con.execute(
+        "SELECT niche_code, count(*) c FROM ads GROUP BY niche_code ORDER BY c DESC, niche_code"
+    ).fetchall()
+    counts = con.execute("SELECT COUNT(*), COALESCE(SUM(seen_count),0) FROM ads").fetchone()
     return {
-        "ads": con.execute("SELECT count(*) FROM ads").fetchone()[0],
+        "ads": counts[0],
+        "observations": counts[1],
         "advertisers": con.execute("SELECT count(*) FROM advertisers").fetchone()[0],
         "by_country": {r[0]: r[1] for r in by_country},
         "by_niche": {r[0]: r[1] for r in by_niche},
@@ -115,8 +121,10 @@ def add_favorite(con: sqlite3.Connection, login: str, ad_id: int) -> bool:
 
 
 def remove_favorite(con: sqlite3.Connection, login: str, ad_id: int) -> bool:
-    uid = user_id(con, login)
-    cur = con.execute("DELETE FROM favorites WHERE user_id = ? AND ad_id = ?", (uid, ad_id))
+    cur = con.execute(
+        "DELETE FROM favorites WHERE user_id = (SELECT id FROM users WHERE login = ?) AND ad_id = ?",
+        (login, ad_id),
+    )
     con.commit()
     return cur.rowcount == 1
 
@@ -124,6 +132,16 @@ def remove_favorite(con: sqlite3.Connection, login: str, ad_id: int) -> bool:
 def favorites(con: sqlite3.Connection, login: str) -> list[dict[str, Any]]:
     rows = con.execute(
         _BASE + " JOIN favorites f ON f.ad_id = a.id"
-        " JOIN users u ON u.id = f.user_id WHERE u.login = ? ORDER BY f.added_at DESC", (login,)
+        " JOIN users u ON u.id = f.user_id WHERE u.login = ? ORDER BY f.added_at DESC, a.id", (login,)
     ).fetchall()
     return [_row(r) for r in rows]
+
+
+def import_summary(con: sqlite3.Connection) -> dict[str, int]:
+    """Итоги всех завершённых запусков, без имён файлов и содержимого объявлений."""
+    row = con.execute(
+        "SELECT COUNT(*) AS runs, COALESCE(SUM(received),0) AS received, "
+        "COALESCE(SUM(new_ads),0) AS new_ads, COALESCE(SUM(updated),0) AS updated, "
+        "COALESCE(SUM(rejected),0) AS rejected FROM collect_log"
+    ).fetchone()
+    return dict(row)

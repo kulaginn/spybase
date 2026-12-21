@@ -53,3 +53,32 @@ def test_duration_filter_matches_cards(filled):
 def test_read_favorites_does_not_lock_database(filled):
     assert r.favorites(filled, "reader") == []
     assert not filled.in_transaction
+
+
+def test_literal_search(filled):
+    filled.execute("UPDATE ads SET caption='Save 50%!_today' WHERE id=1")
+    for fragment in ("50%!_", "!_today", "%!_today"):
+        result = r.search(filled, r.AdFilter(q=fragment))
+        assert result["total"] == 1 and result["items"][0]["id"] == 1
+    assert not r.search(filled, r.AdFilter(q="Sav_ 50"))["total"]
+
+
+def test_delete_without_account(filled):
+    assert not r.remove_favorite(filled, "absent", 1)
+    assert not filled.execute("SELECT id FROM users WHERE login='absent'").fetchone()
+
+
+def test_observations_and_cards(filled):
+    report = r.stats(filled)
+    assert report["ads"] == 38
+    assert report["observations"] == 84
+    assert sum(report["by_country"].values()) == sum(report["by_niche"].values()) == report["ads"]
+
+
+def test_country_pages_are_stable(filled):
+    filled.execute("UPDATE ads SET last_seen='2026-12-01T00:00:00+00:00' WHERE country='PL'")
+    first = r.search(filled, r.AdFilter(country="PL", limit=2))
+    second = r.search(filled, r.AdFilter(country="PL", limit=2, offset=2))
+    ids = [row["id"] for row in first["items"] + second["items"]]
+    assert first["total"] == second["total"] == 4
+    assert ids == sorted(set(ids)) and len(ids) == 4

@@ -56,3 +56,25 @@ def test_bad_records_do_not_stop_import(con):
     rows = [None, raw(is_ad="false"), raw(seen_at="bad"), raw(landing="ftp://test.example"), raw()]
     report = collector.collect(con, rows)
     assert (report.received, report.rejected, report.new_ads) == (5, 4, 1)
+
+
+def test_json_with_bom(tmp_path):
+    path = tmp_path / "demo.json"
+    path.write_text('[{"caption":"Пример"}]', encoding="utf-8-sig")
+    assert collector.load_json(path) == [{"caption": "Пример"}]
+
+
+def test_out_of_range_utc_does_not_abort_import(con):
+    report = collector.collect(con, [raw(seen_at="0001-01-01T00:00:00+05:00"), raw()])
+    assert report.rejected == 1 and report.new_ads == 1
+
+
+def test_landing_keeps_distinct_parameters():
+    url, domain = collector.clean_url("shop.example/p?gclid=ad&gclid_backup=x&ttclid=1&id=2&id=3&UTM_X=4")
+    assert url == "https://shop.example/p?gclid_backup=x&id=2&id=3"
+    assert domain == "shop.example"
+
+
+def test_zero_id_and_invalid_types(con):
+    report = collector.collect(con, [raw(id=0), raw(id="0"), raw(id=True), raw(id=["0"]), raw(id={})])
+    assert (report.new_ads, report.updated, report.rejected) == (1, 1, 3)

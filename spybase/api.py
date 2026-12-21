@@ -45,6 +45,8 @@ def activity() -> dict:
     if not Path(LOG_PATH).exists():
         return {}
     with closing(sqlite3.connect(LOG_PATH)) as log:
+        if not log.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'").fetchone():
+            return {}
         return dict(log.execute("SELECT action, count(*) FROM events GROUP BY action"))
 
 
@@ -86,6 +88,11 @@ def ad_card(ad_id: int) -> dict:
 @app.get("/api/niches")
 def niches() -> dict:
     return db.NICHES
+
+
+@app.get("/api/imports/summary")
+def imports_summary() -> dict[str, int]:
+    return repository.import_summary(con)
 
 
 @app.get("/api/stats")
