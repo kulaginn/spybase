@@ -27,3 +27,7 @@ def markets(rows):
     for row in rows:
         result.setdefault(row["brand"], set()).add(row["country"])
     return {k: sorted(v) for k, v in sorted(result.items())}
+
+
+def international(rows):
+    return {k: v for k, v in markets(rows).items() if len(v) > 1}

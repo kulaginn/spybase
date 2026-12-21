@@ -24,3 +24,6 @@ class TestInsights(unittest.TestCase):
 
     def test_markets(self):
         self.assertEqual(m.markets(self.rows)["A"], ["IT", "PL"])
+
+    def test_international(self):
+        self.assertEqual(list(m.international(self.rows)), ["A"])
