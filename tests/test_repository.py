@@ -61,3 +61,8 @@ def test_literal_search(filled):
         result = r.search(filled, r.AdFilter(q=fragment))
         assert result["total"] == 1 and result["items"][0]["id"] == 1
     assert not r.search(filled, r.AdFilter(q="Sav_ 50"))["total"]
+
+
+def test_delete_without_account(filled):
+    assert not r.remove_favorite(filled, "absent", 1)
+    assert not filled.execute("SELECT id FROM users WHERE login='absent'").fetchone()

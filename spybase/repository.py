@@ -117,8 +117,10 @@ def add_favorite(con: sqlite3.Connection, login: str, ad_id: int) -> bool:
 
 
 def remove_favorite(con: sqlite3.Connection, login: str, ad_id: int) -> bool:
-    uid = user_id(con, login)
-    cur = con.execute("DELETE FROM favorites WHERE user_id = ? AND ad_id = ?", (uid, ad_id))
+    cur = con.execute(
+        "DELETE FROM favorites WHERE user_id = (SELECT id FROM users WHERE login = ?) AND ad_id = ?",
+        (login, ad_id),
+    )
     con.commit()
     return cur.rowcount == 1
 
