@@ -41,14 +41,20 @@ function adRow(ad) {
   const row = el("article", "ad");
   const head = el("div", "ad-head");
   head.append(el("b", "", "@" + ad.advertiser), el("span", "chip", ad.country), el("span", "chip", ad.niche_title));
-  if (ad.is_active) head.append(el("span", "chip live", "в показах"));
+  if (ad.is_active) head.append(el("span", "chip live", "замечено менее 72 ч назад"));
   row.append(head, el("p", "caption", ad.caption || "— без подписи —"));
   row.append(el("p", "muted", `${ad.days_active} дн. наблюдения · встречалось ${ad.seen_count} раз · ${ad.landing_domain || "без лендинга"}`));
+  const open = el("button", "", "Подробнее");
+  open.type = "button";
+  open.setAttribute("aria-label", "Подробнее об объявлении " + ad.advertiser);
+  row.append(open);
   row.addEventListener("click", () => openCard(ad.id));
   return row;
 }
 
+let searchRequest = 0;
 async function search(e) {
+  const request = ++searchRequest;
   if (e) { e.preventDefault(); offset = 0; }
   showError(null);
   const params = new URLSearchParams(new FormData($("#filters")));
@@ -57,28 +63,34 @@ async function search(e) {
   params.set("offset", offset);
   try {
     const data = await api("/api/ads?" + params);
+    if (request !== searchRequest) return;
     total = data.total;
     const list = $("#list");
     list.replaceChildren(...data.items.map(adRow));
     if (!data.items.length) list.append(el("p", "muted", "Ничего не нашлось — попробуйте ослабить фильтры."));
-    $("#summary").textContent = `Найдено: ${total}. Показаны ${Math.min(offset + 1, total)}–${Math.min(offset + PAGE, total)}.`;
+    $("#summary").textContent = total === 0 ? "Нет совпадений" : `Найдено: ${total}. Показаны ${Math.min(offset + 1, total)}–${Math.min(offset + PAGE, total)}.`;
     $("#prev").disabled = offset === 0;
     $("#next").disabled = offset + PAGE >= total;
-  } catch (err) { showError(err); }
+  } catch (err) { if (request === searchRequest) showError(err); }
 }
 
+let cardRequest = 0;
 async function openCard(id) {
+  const request = ++cardRequest;
   try {
     const ad = await api(`/api/ads/${id}`);
+    if (request !== cardRequest) return;
     const d = $("#card");
     const close = el("button", "close", "×");
+    close.setAttribute("aria-label", "Закрыть карточку");
     close.addEventListener("click", () => d.close());
     const fav = el("button", "", "★ В избранное");
     fav.addEventListener("click", async () => {
+      fav.disabled = true;
       try {
         const r = await api(`/api/favorites/${id}`, { method: "POST" });
         fav.textContent = r.added ? "★ Добавлено" : "★ Уже в избранном";
-      } catch (err) { showError(err); }
+      } catch (err) { fav.disabled = false; showError(err); }
     });
     const link = el("a", "", ad.landing_url || "—");
     if (ad.landing_url) { link.href = ad.landing_url; link.target = "_blank"; link.rel = "noopener noreferrer"; }
@@ -88,11 +100,12 @@ async function openCard(id) {
     d.replaceChildren(
       close, el("h3", "", "@" + ad.advertiser), el("p", "caption", ad.caption),
       el("p", "", `Страна: ${ad.country} · Ниша: ${ad.niche_title} (уверенность ${Math.round(ad.niche_score * 100)}%)`),
-      el("p", "", `Кнопка: ${ad.cta || "—"} · Период наблюдения: ${ad.first_seen.slice(0, 10)} — ${ad.last_seen.slice(0, 10)} (${ad.days_active} дн.)`),
+      el("p", "", `Кнопка: ${ad.cta || "—"} · Период наблюдения: ${ad.first_seen.slice(0, 10)} — ${ad.last_seen.slice(0, 10)} (${ad.days_active} дн.) · Обнаружений: ${ad.seen_count}`),
+      el("p", "muted", "Срок — полные сутки между первой и последней находкой плюс один день. Показ мог прерываться."),
       el("p", "", "Лендинг: "), link, fav, sim,
     );
     d.showModal();
-  } catch (err) { showError(err); }
+  } catch (err) { if (request === cardRequest) showError(err); }
 }
 
 let favoriteRequest = 0;
@@ -114,7 +127,7 @@ async function loadFavorites() {
       return row;
     }));
     if (!items.length) list.append(el("p", "muted", "В избранном пока пусто: откройте карточку и нажмите «★ В избранное»."));
-  } catch (err) { showError(err); }
+  } catch (err) { if (request === favoriteRequest) showError(err); }
 }
 
 function switchView(name) {
@@ -133,10 +146,18 @@ async function init() {
     Object.entries(niches).forEach(([code, title]) => { const o = el("option", "", title); o.value = code; ns.append(o); });
   } catch (err) { showError(err); }
   $("#login").addEventListener("input", () => {
+    ++favoriteRequest;
+    ++cardRequest;
+    $("#card").close();
     $("#favlist").replaceChildren();
     if (!$("#view-fav").hidden) loadFavorites();
   });
   $("#filters").addEventListener("submit", search);
+  $("#clearFilters").addEventListener("click", () => {
+    $("#filters").reset();
+    offset = 0;
+    search();
+  });
   $("#prev").addEventListener("click", () => { offset = Math.max(0, offset - PAGE); search(); });
   $("#next").addEventListener("click", () => { offset += PAGE; search(); });
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => switchView(t.dataset.view)));
